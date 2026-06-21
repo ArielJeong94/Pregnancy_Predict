@@ -1,42 +1,21 @@
-# Data
+# 데이터 · 모델 · 산출물 (대회 제공 데이터 / 대용량 / 재현 산출물)
 Data/
-references/
+models/
 submissions/
+outputs/
+references/
+발표 PPT/
 
 # Python
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
+
+# Jupyter
+.ipynb_checkpoints/
 
 # Environment
 .env
 .env.*
-*.env
-
-# Virtual Environment
-venv/
-.venv/
-
-# IDE
-.vscode/
-.idea/
 
 # OS
 .DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Models
-models/
-*.gguf
-*.bin
-*.pt
-*.pth
-
-# Cache / temp
-.cache/
-tmp/
-temp/

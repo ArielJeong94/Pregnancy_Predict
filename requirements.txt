@@ -1,0 +1,22 @@
+# 데이터 처리
+pandas
+numpy
+scipy
+openpyxl            # Data/raw/데이터 명세.xlsx 읽기
+
+# 모델
+catboost
+lightgbm
+xgboost
+torch               # Self-Attention / MLP / AutoEncoder
+scikit-learn
+imbalanced-learn    # SMOTE / SMOTENC 실험
+
+# 튜닝 · 해석
+optuna
+shap
+
+# 시각화
+matplotlib
+seaborn
+koreanize-matplotlib
