@@ -7,14 +7,26 @@
 
 ---
 
-## 🏆 모델 실험별 성능 추이
+## ⚒️ Tech Stack
+
+| Category | Technologies |
+|-----------|-------------|
+| Language | Python |
+| Data Processing | Pandas, NumPy |
+| Visualization | Matplotlib, Seaborn |
+| Machine Learning | scikit-learn, XGBoost, LightGBM, CatBoost |
+| Deep Learning | PyTorch |
+| Hyperparameter Tuning | Optuna, Grid Search |
+| Model Explainability | SHAP |
+| Feature Selection | RFECV |
+
+---
+
+## 📈 모델 실험별 성능 추이
 
 ![모델 실험별 성능 추이](assets/experiment_performance.png)
 
-> 9종 이상의 실험을 진행했지만, **가장 단순한 튜닝 CatBoost(Public 0.7401)** 를
-> 복잡한 앙상블/잔차/분기 구조가 끝내 넘어서지 못한 **`0.739` 벽**이 이 프로젝트의 핵심 서사다.
-> (위 그래프는 `submissions/`의 Public LB 점수와 Notion 실험 로그의 OOF AUC를 정리한 것 —
-> 재생성: `python assets/make_perf_chart.py`)
+> 모델의 복잡도가 성능으로 이어지지 않음. 오히려 가장 단순한 base 모델이 가장 성능이 높게 나옴.
 
 | 단계 | 실험 | Public LB AUC | 결과 요약 |
 |------|------|:---:|------|
@@ -30,15 +42,15 @@
 
 ---
 
-## 🧪 모델 실험별 세부 내용 (실험 디자인)
+## 🔬 모델 실험별 세부 내용 (실험 디자인)
 
-> 모든 실험은 **80/20 Hold-out 으로 튜닝 → 전체 데이터 5-Fold StratifiedKFold 재학습 → OOF AUC 평가**
+> 모든 실험은 **튜닝 → 전체 데이터 5-Fold StratifiedKFold 재학습 → OOF AUC 평가**
 > 의 동일한 검증 프로토콜을 따랐다. (`SEED=42`, `eval_metric="AUC"`, early stopping)
 
 ### ① CatBoost Baseline & 하이퍼파라미터 튜닝
 - **무엇을 바꿨나:** 베이스라인 CatBoost에 `auto_class_weights="Balanced"` 도입(클래스 불균형 완화) → Optuna + GridSearch 2단계 튜닝.
 - **튜닝 전략:** Optuna(TPE Sampler + `MedianPruner`, `n_trials=100`)로 광역 탐색 후, Optuna best ±1 단계로 `depth·learning_rate·l2_leaf_reg`만 GridSearch(최대 27조합). Optuna Val AUC vs GridSearch Val AUC 비교 후 높은 쪽 자동 선택.
-- **탐색 공간:** `learning_rate` 0.03~0.07(log), `depth` 5~7, `l2_leaf_reg` 2~5, `bagging_temperature` 0~0.5, `border_count` 96~160.
+- **탐색 공간:** `learning_rate 0.03~0.07(log)`, `depth 5~7`, `l2_leaf_reg 2~5`, `bagging_temperature 0~0.5`, `border_count 96~160`.
 - **최적 파라미터(260425):** `lr=0.0421`, `depth=7`, `l2=3.06`, `bagging_temp=0.437`, `border_count=140`.
 - **결과:** OOF AUC **0.73993 ± 0.0019** (baseline LB 0.7401 대비 정체).
 
@@ -76,13 +88,11 @@
 
 ## 🌱 새롭게 배우고 성장한 점
 
-1. **"복잡함 ≠ 성능"을 체감.** 멀티스트림 스태킹, 잔차 학습, DI/IVF 분기 등 정교한 구조가 단순 튜닝 CatBoost(0.74)를 넘지 못했다. **견고한 베이스라인 + 좋은 피처 + 올바른 CV** 가 화려한 아키텍처보다 강력하다는 것을 데이터로 확인했다.
-2. **불균형 처리에 대한 통념 교정.** SMOTE가 항상 정답이 아니며(오히려 AUC↓), `auto_class_weights="Balanced"`·`scale_pos_weight` 같은 비용민감 학습이 더 안정적임을 **실험으로 검증**했다.
-3. **Data Leakage 방지 설계.** 모든 전처리 통계를 train에서만 추정해 `fill_stats.json`으로 영속화하고, 메타모델은 OOF 예측만 사용. 대회 규정 준수가 모델링의 전제 조건임을 내면화했다.
-4. **재현 가능한 튜닝 파이프라인.** Optuna(TPE+MedianPruner) 광역 탐색 → GridSearch 국소 탐색 → 80/20 Hold-out 평가 → 전체 5-Fold 재학습으로 이어지는 일관된 루틴을 만들었다.
-5. **오류 기반 피처엔지니어링 & XAI.** FP/FN 오예측을 분석해 노이즈 피처를 제거하고 교차 피처를 설계했으며, SHAP로 모델 판단 근거를 해석했다.
-6. **앙상블의 다양성이 핵심.** 스트림 간 예측 상관이 높으면(0.597) 앙상블 이득이 작다는 것을 확인하고, 잔차 타깃·피처 마스킹·diversity loss로 다양성을 확보하는 방법을 학습했다.
-7. **도메인 이해의 양면성.** DI/IVF 시술 메커니즘 차이를 모델에 반영하는 시도는 가치 있었지만, 데이터가 작은 서브셋에서는 분기가 독이 될 수 있다는 trade-off를 배웠다.
+1. **"복잡함 ≠ 성능"을 체감.** 멀티스트림 스태킹, 잔차 학습, DI/IVF 분기 등 정교한 구조가 단순 튜닝 CatBoost(0.74)를 넘지 못했다. **견고한 베이스라인 + 좋은 피처 + 올바른 CV** 가 화려한 아키텍처보다 강력하다는 것을 데이터로 확인.
+2. **SMOTE는 임상 데이터 불균형 처리에 맞지 않음** 확실히 임상 데이터에서는 SMOTE 사용 시 오히려 AUC↓, `auto_class_weights="Balanced"`·`scale_pos_weight`가 더 안정적임을 **실험으로 검증**.
+3. **오류 기반 피처엔지니어링 & XAI.** FP/FN 오예측을 분석해 노이즈 피처를 제거하고 교차 피처를 설계했으며, SHAP로 모델 판단 근거를 해석했다.
+4. **앙상블의 다양성이 핵심.** 스트림 간 예측 상관이 높으면(0.597) 앙상블 이득이 작다는 것을 확인하고, 잔차 타깃·피처 마스킹·diversity loss로 다양성을 확보하는 방법을 학습했다.
+5. **도메인 이해의 양면성.** DI/IVF 시술 메커니즘 차이를 모델에 반영하는 시도는 가치 있었지만, 데이터가 작은 서브셋에서는 분기가 독이 될 수 있다는 trade-off를 배웠다.
 
 ---
 
@@ -120,7 +130,6 @@ PREGNANCY_PREDICT/
 > 📌 **데이터 파이프라인:** `Data/raw` → (전처리 노트북) → `Data/preprocessed/*.csv` →
 > (모델 노트북) → `models/*.{cbm,txt,pt}` + `*_oof.npy`/`*_test.npy` →
 > (앙상블 노트북) → `submissions/<model>_auc<score>_<date>.csv`
-> 단계는 함수 호출이 아니라 디스크의 파일로 느슨하게 연결된다.
 
 ---
 
@@ -134,8 +143,3 @@ pip install -r requirements.txt
 `drive.mount(...)` / `!pip install` 셀을 제거하고 `BASE_DIR`을 저장소 루트로 바꾼다.
 
 ---
-
-## 🚦 대회 규정 — Data Leakage 금지 (적발 시 실격)
-
-**허용:** train 통계 기반 test 전처리 · 행 단위 독립 파생변수 · 논문 공개 사전학습 모델
-**금지:** `LabelEncoder/StandardScaler.fit(test)` · test 통계로 결측치 보간 · 외부 데이터 · test를 학습에 직접 활용(준지도 등)
